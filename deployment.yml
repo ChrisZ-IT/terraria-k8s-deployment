@@ -22,7 +22,10 @@ spec:
         runAsUser: 1026
         runAsGroup: 100
         fsGroup: 100
+        runAsNonRoot: true
       volumes:
+        - name: data-home
+          emptyDir: {}
         - name: terraria-gamefiles-volume
           persistentVolumeClaim:
             claimName: terraria-gamefiles-pvc
@@ -35,23 +38,21 @@ spec:
             defaultMode: 0755
       initContainers:
       - name: init-downloader
-        image: docker.io/chriszit/terraria-server-base:1.0.1
+        image: docker.io/chriszit/terraria-server-base:1.0.2
         imagePullPolicy: IfNotPresent
-        command: ['sh', '-c', '/home/serviceuser/download.sh']
+        command: ['sh', '-c', '/data/download.sh']
         volumeMounts:
         - name: terraria-gamefiles-volume
-          mountPath: /home/serviceuser/terraria-server
+          mountPath: /data/terraria-server
         - name: terraria-game-configs
-          mountPath: /home/serviceuser/download.sh
+          mountPath: /data/download.sh
           subPath: download.sh
       containers:
       - name: terraria-server
-        image: docker.io/chriszit/terraria-server-base:1.0.1
-        imagePullPolicy: IfNotPresent
-        workingDir: /home/serviceuser/terraria-server
-        securityContext:
-          runAsUser: 1026
-          runAsGroup: 100
+        image: docker.io/debian:stable-slim
+        imagePullPolicy: Always
+        workingDir: /data/terraria-server
+        stdin: true
         resources:
           limits:
             cpu: "3"
@@ -67,6 +68,8 @@ spec:
           name: ${PORT}-udp
           protocol: UDP
         env:
+        - name: HOME
+          value: /data/saves
         - name: JOIN_PASSWORD
           valueFrom:
             secretKeyRef:
@@ -76,14 +79,25 @@ spec:
           - 'sh'
           - '-c'
           - |
-            ./TerrariaServer.bin.x86_64 \
+            exec ./TerrariaServer.bin.x86_64 \
               -password _DOLLAR_JOIN_PASSWORD \
-              -config /config/serverconfig.txt
+              -config /data/config/serverconfig.txt
+        lifecycle:
+          preStop:
+            exec:
+              command:
+                - 'sh'
+                - '-c'
+                - |
+                  echo "exit" > /proc/1/fd/0
+                  while kill -0 1 2>/dev/null; do sleep 1; done
         volumeMounts:
         - name: terraria-gamefiles-volume
-          mountPath: /home/serviceuser/terraria-server
+          mountPath: /data/terraria-server
+        - name: data-home
+          mountPath: /data/saves
         - name: terraria-saves-volume
-          mountPath: /home/serviceuser/.local/share/Terraria
+          mountPath: /data/saves/Worlds
         - name: terraria-game-configs
-          mountPath: /config/serverconfig.txt
+          mountPath: /data/config/serverconfig.txt
           subPath: serverconfig.txt
