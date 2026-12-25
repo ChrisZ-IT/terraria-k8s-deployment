@@ -7,7 +7,7 @@ metadata:
 data:
   serverconfig.txt: |
     #Load a world and automatically start the server.
-    world=/home/serviceuser/.local/share/Terraria/Worlds/${SERVER_NAME}.wld
+    world=/data/saves/Worlds/${SERVER_NAME}.wld
 
     #Creates a new world if none is found. World size is specified by: 1(small), 2(medium), and 3(large).
     autocreate=${WORLD_SIZE}
@@ -34,7 +34,7 @@ data:
     motd="${MOTD}"
 
     #Sets the folder where world files will be stored
-    #worldpath=C:\Users\Defaults\My Documents\My Games\Terraria\Worlds\
+    worldpath=/data/saves/Worlds
 
     #The location of the banlist. Defaults to "banlist.txt" in the working directory.
     #banlist=/home/serviceuser/.local/share/Terraria/banlist.txt
@@ -84,10 +84,11 @@ data:
     mkdir _DOLLAR_{HOME}/temp
     curl -Lo _DOLLAR_{HOME}/temp/terraria_server.zip _DOLLAR_download_path/_DOLLAR_zip_name
 
-    rm -rf _DOLLAR_{HOME}/terraria-server/*
+    rm -rf /data/terraria-server/*
 
     # extracts linux server files
     unzip _DOLLAR_{HOME}/temp/terraria_server.zip -d _DOLLAR_{HOME}/temp && \
-    cp -r _DOLLAR_{HOME}/temp/*/Linux/* _DOLLAR_{HOME}/terraria-server
-    chmod 755 _DOLLAR_{HOME}/terraria-server/TerrariaServer.bin.x86*
+    cp -r _DOLLAR_{HOME}/temp/*/Linux/* /data/terraria-server
+    chmod 755 /data/terraria-server/TerrariaServer.bin.x86*
     rm -rf _DOLLAR_{HOME}/temp
+    echo "Script Complete. Starting Server"
